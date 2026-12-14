@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ff8fb8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Сакура">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Красивое расписание уроков в стиле сакуры">
+<title>🌸 Расписание уроков — Sakura</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root {
+    --pink-soft: #fff5fa;
+    --pink-light: #ffd0e4;
+    --pink: #ffb6d5;
+    --pink-mid: #ff8fb8;
+    --pink-deep: #ff7aa8;
+    --pink-dark: #d1477b;
+    --brown: #a67c5c;
+    --text: #5a2a3a;
+    --text-soft: #b06080;
+    --white: #ffffff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    font-family: 'Segoe UI', -apple-system, 'Comic Sans MS', sans-serif;
+    background: linear-gradient(160deg, #ffffff 0%, #fff5fa 45%, #ffe9f3 100%);
+    color: var(--text);
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+    min-height: 100vh;
+  }
+
+  /* ==== Ветки сакуры ==== */
+  .branch {
+    position: fixed;
+    pointer-events: none;
+    z-index: 1;
+    filter: drop-shadow(0 6px 12px rgba(255, 150, 190, 0.25));
+  }
+  .branch-tl { top: -25px; left: -25px; width: 340px; height: 340px; }
+  .branch-tr { top: -25px; right: -25px; width: 340px; height: 340px; transform: scaleX(-1); }
+  .branch-bl { bottom: -50px; left: -50px; width: 280px; height: 280px; transform: rotate(180deg); opacity: 0.75; }
+
+  /* ==== Падающие лепестки ==== */
+  .petal {
+    position: fixed; top: -30px;
+    background: radial-gradient(circle at 30% 30%, #ffd0e4, #ffb6d5);
+    border-radius: 0 100% 0 100%;
+    pointer-events: none; z-index: 0;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    0%   { transform: translateY(-30px) rotate(0deg); opacity: 0.9; }
+    100% { transform: translateY(105vh) rotate(720deg); opacity: 0.1; }
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: max(30px, env(safe-area-inset-top)) 16px max(80px, env(safe-area-inset-bottom));
+    position: relative;
+    z-index: 2;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2.2rem;
+    color: var(--pink-dark);
+    text-shadow: 0 2px 12px rgba(255, 150, 190, 0.5);
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+  .subtitle {
+    text-align: center; color: var(--text-soft);
+    margin-bottom: 22px; font-style: italic; font-size: 0.95rem;
+  }
+
+  /* ==== Виджет "Сегодня" ==== */
+  .today-widget {
+    background: linear-gradient(135deg, #ffffff 0%, #ffe9f3 100%);
+    border-radius: 24px;
+    padding: 18px 22px;
+    margin-bottom: 18px;
+    border: 2px solid var(--pink-light);
+    box-shadow: 0 10px 30px rgba(255, 143, 184, 0.25),
+                inset 0 0 0 1px rgba(255,255,255,0.6);
+  }
+  .today-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+    font-weight: 700; color: var(--pink-dark); font-size: 1.05rem;
+  }
+  .today-icon { font-size: 1.4rem; }
+  .today-body { display: flex; flex-wrap: wrap; gap: 8px; }
+  .today-lesson {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 8px 14px;
+    border-radius: 12px;
+    border-left: 4px solid var(--pink-mid);
+    font-size: 0.88rem;
+    box-shadow: 0 3px 8px rgba(255, 143, 184, 0.15);
+  }
+  .today-lesson .num { color: var(--pink-deep); font-weight: 700; margin-right: 4px; }
+  .today-lesson .subject { color: var(--text); font-weight: 600; }
+  .today-lesson .teacher {
+    font-size: 0.72rem; color: var(--text-soft);
+    display: block; margin-top: 2px; font-weight: 400;
+  }
+  .today-empty { color: var(--text-soft); font-style: italic; font-size: 0.92rem; }
+
+  /* ==== Кнопки ==== */
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 18px; }
+  .btn {
+    background: linear-gradient(135deg, #ff8fb8, #ffb6d5);
+    border: none; color: #fff;
+    padding: 11px 22px; border-radius: 30px;
+    font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    box-shadow: 0 4px 15px rgba(255, 143, 184, 0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+    font-family: inherit;
+  }
+  .btn:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 8px 25px rgba(255, 143, 184, 0.6); }
+  .btn:active { transform: scale(0.97); }
+  .btn-install {
+    background: linear-gradient(135deg, #ff7aa8, #ffb6d5);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 4px 15px rgba(255, 143, 184, 0.4); }
+    50% { box-shadow: 0 4px 25px rgba(255, 122, 168, 0.85); }
+  }
+  .btn-danger { background: linear-gradient(135deg, #e05a8a, #c73e6e); }
+  .btn-clear { background: linear-gradient(135deg, #b8a0c8, #a080b8); }
+
+  /* ==== Сетка ==== */
+  .schedule {
+    display: grid;
+    grid-template-columns: 78px repeat(6, 1fr);
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.85);
+    padding: 16px;
+    border-radius: 24px;
+    box-shadow: 0 10px 40px rgba(255, 150, 190, 0.22),
+                inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+  }
+  .day-header {
+    text-align: center; font-weight: 700; color: #fff;
+    padding: 10px 4px; border-radius: 14px;
+    background: linear-gradient(135deg, #ff9cc0, #ff7aa8);
+    font-size: 0.9rem;
+    box-shadow: 0 3px 10px rgba(255, 120, 170, 0.35);
+    position: relative;
+  }
+  .day-header.today {
+    background: linear-gradient(135deg, #ff6a98, #ff4d85);
+    box-shadow: 0 4px 14px rgba(255, 80, 130, 0.6);
+  }
+  .day-header.today::after {
+    content: "🌸"; position: absolute; top: -8px; right: -4px; font-size: 0.85rem;
+  }
+  .lesson-num {
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: var(--pink-dark);
+    background: rgba(255, 255, 255, 0.75);
+    border-radius: 14px; font-size: 0.95rem;
+  }
+  .cell {
+    min-height: 68px;
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 14px;
+    padding: 6px;
+    font-size: 0.82rem;
+    text-align: center; cursor: pointer;
+    transition: all 0.2s;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    word-break: break-word;
+    color: var(--text);
+    border: 2px dashed transparent;
+  }
+  .cell:hover {
+    background: #ffe9f3; border-color: var(--pink);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(255, 143, 184, 0.3);
+  }
+  .cell.filled {
+    background: linear-gradient(135deg, #ffffff, #ffe9f3);
+    border: 2px solid var(--pink);
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(255, 143, 184, 0.25);
+  }
+  .cell.empty::before { content: "＋"; color: var(--pink); font-size: 1.2rem; opacity: 0.6; }
+  .cell .teacher { font-size: 0.7rem; opacity: 0.8; margin-top: 3px; font-weight: 400; }
+
+  /* ==== Модалка ==== */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(90, 42, 58, 0.35);
+    backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: linear-gradient(160deg, #ffffff, #fff5fa);
+    padding: 24px; border-radius: 24px;
+    width: 90%; max-width: 360px;
+    box-shadow: 0 20px 60px rgba(200, 80, 130, 0.35);
+    animation: pop 0.25s ease;
+    border: 2px solid var(--pink-light);
+  }
+  @keyframes pop {
+    from { transform: scale(0.85); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+  .modal h3 { color: var(--pink-dark); margin-bottom: 16px; text-align: center; }
+  .modal input {
+    width: 100%; padding: 12px 14px;
+    border-radius: 12px; border: 2px solid var(--pink-light);
+    font-size: 1rem; outline: none; background: #fff;
+    color: var(--text); margin-bottom: 10px; font-family: inherit;
+  }
+  .modal input:focus { border-color: var(--pink-mid); }
+  .modal-actions { display: flex; gap: 8px; margin-top: 6px; }
+  .modal-actions .btn { flex: 1; padding: 10px; font-size: 0.85rem; }
+
+  .hint { text-align: center; color: var(--text-soft); margin-top: 20px; font-size: 0.85rem; }
+
+  @media (max-width: 700px) {
+    .schedule { grid-template-columns: 46px repeat(6, 1fr); gap: 4px; padding: 10px; }
+    .cell { min-height: 52px; font-size: 0.68rem; padding: 3px; }
+    .day-header { font-size: 0.68rem; padding: 6px 2px; }
+    .lesson-num { font-size: 0.75rem; }
+    h1 { font-size: 1.5rem; }
+    .branch-tl, .branch-tr { width: 190px; height: 190px; }
+    .branch-bl { width: 150px; height: 150px; }
+    .today-widget { padding: 14px 16px; }
+    .today-lesson { font-size: 0.8rem; padding: 6px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Скрытый SVG с определениями цветков (переиспользуются во всех ветках) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="sakura-blossom">
+      <g fill="#ffd0e4" stroke="#ffb6d5" stroke-width="0.6">
+        <ellipse cx="0" cy="-12" rx="7" ry="11"/>
+        <ellipse cx="0" cy="-12" rx="7" ry="11" transform="rotate(72)"/>
+        <ellipse cx="0" cy="-12" rx="7" ry="11" transform="rotate(144)"/>
+        <ellipse cx="0" cy="-12" rx="7" ry="11" transform="rotate(216)"/>
+        <ellipse cx="0" cy="-12" rx="7" ry="11" transform="rotate(288)"/>
+      </g>
+      <circle cx="0" cy="0" r="3.5" fill="#ff7aa8"/>
+      <circle cx="0" cy="-7" r="1.1" fill="#ff7aa8"/>
+      <circle cx="6.7" cy="-2.2" r="1.1" fill="#ff7aa8"/>
+      <circle cx="4.1" cy="5.7" r="1.1" fill="#ff7aa8"/>
+      <circle cx="-4.1" cy="5.7" r="1.1" fill="#ff7aa8"/>
+      <circle cx="-6.7" cy="-2.2" r="1.1" fill="#ff7aa8"/>
+    </g>
+    <g id="sakura-bud">
+      <circle cx="0" cy="0" r="4" fill="#ffb6d5"/>
+      <circle cx="-1" cy="-1" r="1.5" fill="#ffd0e4"/>
+    </g>
+  </defs>
+</svg>
+
+<!-- Ветка: верх-лево -->
+<svg class="branch branch-tl" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 0,0 C 50,25 100,35 150,65 S 230,110 280,160"
+        stroke="#a67c5c" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M 80,32 C 95,90 130,115 165,130"
+        stroke="#a67c5c" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M 195,90 C 215,105 240,95 265,80"
+        stroke="#a67c5c" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <use href="#sakura-blossom" transform="translate(150,65) scale(1.5)"/>
+  <use href="#sakura-blossom" transform="translate(280,160) scale(1.7)"/>
+  <use href="#sakura-blossom" transform="translate(165,130) scale(1.2)"/>
+  <use href="#sakura-blossom" transform="translate(265,80) scale(1.3)"/>
+  <use href="#sakura-blossom" transform="translate(50,15) scale(1.1)"/>
+  <use href="#sakura-bud" transform="translate(110,50)"/>
+  <use href="#sakura-bud" transform="translate(220,115)"/>
+  <use href="#sakura-bud" transform="translate(75,80)"/>
+</svg>
+
+<!-- Ветка: верх-право -->
+<svg class="branch branch-tr" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 0,0 C 55,20 105,45 165,75 S 240,130 290,180"
+        stroke="#a67c5c" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+  <path d="M 90,38 C 110,95 145,120 180,140"
+        stroke="#a67c5c" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+  <use href="#sakura-blossom" transform="translate(165,75) scale(1.5)"/>
+  <use href="#sakura-blossom" transform="translate(290,180) scale(1.8)"/>
+  <use href="#sakura-blossom" transform="translate(180,140) scale(1.2)"/>
+  <use href="#sakura-blossom" transform="translate(60,25) scale(1)"/>
+  <use href="#sakura-bud" transform="translate(130,60)"/>
+  <use href="#sakura-bud" transform="translate(230,120)"/>
+</svg>
+
+<!-- Ветка: низ-лево -->
+<svg class="branch branch-bl" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 0,0 C 70,20 135,45 200,85 S 270,130 300,180"
+        stroke="#a67c5c" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M 120,38 C 135,85 165,105 195,115"
+        stroke="#a67c5c" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <use href="#sakura-blossom" transform="translate(200,85) scale(1.4)"/>
+  <use href="#sakura-blossom" transform="translate(195,115) scale(1.1)"/>
+  <use href="#sakura-blossom" transform="translate(100,30) scale(1.1)"/>
+  <use href="#sakura-bud" transform="translate(260,140)"/>
+</svg>
+
+<div class="container">
+  <h1>🌸 Расписание уроков 🌸</h1>
+  <p class="subtitle">Нажми на ячейку, чтобы добавить урок</p>
+
+  <!-- Виджет "Сегодня" -->
+  <div class="today-widget" id="todayWidget">
+    <div class="today-header">
+      <span id="todayDay">Сегодня</span>
+      <span class="today-icon">🌸</span>
+    </div>
+    <div class="today-body" id="todayBody"></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-install" id="installBtn" style="display:none">📲 Установить</button>
+    <button class="btn" id="saveBtn">💾 Сохранить</button>
+    <button class="btn btn-clear" id="clearBtn">🧹 Очистить</button>
+  </div>
+
+  <div class="schedule" id="schedule"></div>
+  <p class="hint">✨ Данные сохраняются автоматически ✨</p>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Урок</h3>
+    <input type="text" id="lessonInput" placeholder="Название урока..." maxlength="30">
+    <input type="text" id="teacherInput" placeholder="Учитель / кабинет..." maxlength="30">
+    <div class="modal-actions">
+      <button class="btn" id="okBtn">✓ ОК</button>
+      <button class="btn btn-danger" id="deleteBtn">🗑</button>
+      <button class="btn btn-clear" id="cancelBtn">✕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========== КОНФИГ ========== */
+const DAYS = ['Пн','Вт','Ср','Чт','Пт','Сб'];
+const DAYS_FULL = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+const LESSONS = 7;
+const STORAGE_KEY = 'sakura_schedule_v2';
+let scheduleData = {};
+
+/* ========== PWA ========== */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW:', err));
+  });
+}
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBtn').style.display = 'inline-block';
+});
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBtn').style.display = 'none';
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBtn').style.display = 'none';
+  showToast('🌸 Установлено!');
+});
+
+/* ========== ДАННЫЕ ========== */
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) scheduleData = JSON.parse(raw);
+  } catch(e) { console.warn(e); }
+}
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(scheduleData));
+}
+function escapeHTML(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ========== РЕНДЕР СЕТКИ ========== */
+function renderSchedule() {
+  const container = document.getElementById('schedule');
+  container.innerHTML = '';
+
+  const now = new Date();
+  const todayIdx = (now.getDay() + 6) % 7; // 0=Пн
+
+  const corner = document.createElement('div');
+  corner.className = 'lesson-num'; corner.textContent = '№';
+  container.appendChild(corner);
+
+  DAYS.forEach((day, i) => {
+    const h = document.createElement('div');
+    h.className = 'day-header' + (i === todayIdx ? ' today' : '');
+    h.textContent = day;
+    container.appendChild(h);
+  });
+
+  for (let i = 1; i <= LESSONS; i++) {
+    const num = document.createElement('div');
+    num.className = 'lesson-num'; num.textContent = i;
+    container.appendChild(num);
+
+    DAYS.forEach((day, dIndex) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      const key = `${dIndex}_${i}`;
+      const item = scheduleData[key];
+      if (item && item.subject) {
+        cell.classList.add('filled');
+        cell.innerHTML = `<div>${escapeHTML(item.subject)}</div>` +
+          (item.teacher ? `<div class="teacher">${escapeHTML(item.teacher)}</div>` : '');
+      } else {
+        cell.classList.add('empty');
+      }
+      cell.addEventListener('click', () => openModal(dIndex, i));
+      container.appendChild(cell);
+    });
+  }
+}
+
+/* ========== ВИДЖЕТ "СЕГОДНЯ" ========== */
+function renderToday() {
+  const now = new Date();
+  const todayIdx = (now.getDay() + 6) % 7;
+  document.getElementById('todayDay').textContent = DAYS_FULL[todayIdx];
+
+  const body = document.getElementById('todayBody');
+  body.innerHTML = '';
+
+  if (todayIdx === 6) {
+    body.innerHTML = '<div class="today-empty">Сегодня выходной — отдохни! 🌸</div>';
+    return;
+  }
+
+  let has = false;
+  for (let i = 1; i <= LESSONS; i++) {
+    const item = scheduleData[`${todayIdx}_${i}`];
+    if (item && item.subject) {
+      has = true;
+      const div = document.createElement('div');
+      div.className = 'today-lesson';
+      div.innerHTML = `<span class="num">${i}.</span>` +
+        `<span class="subject">${escapeHTML(item.subject)}</span>` +
+        (item.teacher ? `<span class="teacher">${escapeHTML(item.teacher)}</span>` : '');
+      body.appendChild(div);
+    }
+  }
+  if (!has) body.innerHTML = '<div class="today-empty">Уроков нет — свободный день! 🌸</div>';
+}
+
+/* ========== МОДАЛКА ========== */
+let currentCell = null;
+function openModal(day, lesson) {
+  currentCell = { day, lesson };
+  const key = `${day}_${lesson}`;
+  const item = scheduleData[key] || {};
+  document.getElementById('modalTitle').textContent = `${DAYS[day]}, урок ${lesson}`;
+  document.getElementById('lessonInput').value = item.subject || '';
+  document.getElementById('teacherInput').value = item.teacher || '';
+  document.getElementById('modalOverlay').classList.add('active');
+  setTimeout(() => document.getElementById('lessonInput').focus(), 100);
+}
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('active');
+  currentCell = null;
+}
+document.getElementById('okBtn').addEventListener('click', () => {
+  if (!currentCell) return;
+  const subject = document.getElementById('lessonInput').value.trim();
+  const teacher = document.getElementById('teacherInput').value.trim();
+  const key = `${currentCell.day}_${currentCell.lesson}`;
+  if (subject) scheduleData[key] = { subject, teacher };
+  else delete scheduleData[key];
+  saveData(); renderSchedule(); renderToday(); closeModal();
+});
+document.getElementById('deleteBtn').addEventListener('click', () => {
+  if (!currentCell) return;
+  delete scheduleData[`${currentCell.day}_${currentCell.lesson}`];
+  saveData(); renderSchedule(); renderToday(); closeModal();
+});
+document.getElementById('cancelBtn').addEventListener('click', closeModal);
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target.id === 'modalOverlay') closeModal();
+});
+document.querySelectorAll('.modal input').forEach(inp => {
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('okBtn').click(); });
+});
+
+/* ========== КНОПКИ ========== */
+document.getElementById('saveBtn').addEventListener('click', () => {
+  saveData(); showToast('🌸 Сохранено!');
+});
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if (confirm('Очистить всё расписание?')) {
+    scheduleData = {}; saveData(); renderSchedule(); renderToday();
+    showToast('🧹 Очищено');
+  }
+});
+
+/* ========== ТОСТ ========== */
+function showToast(text) {
+  const t = document.createElement('div');
+  t.textContent = text;
+  t.style.cssText = `
+    position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(135deg,#ff8fb8,#ffb6d5); color:#fff;
+    padding: 14px 28px; border-radius: 30px; font-weight: 600;
+    box-shadow: 0 10px 30px rgba(255,143,184,0.6); z-index: 300;
+    animation: pop .3s ease; font-size: .95rem;
+  `;
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.transition = 'opacity .4s'; t.style.opacity = '0'; }, 1600);
+  setTimeout(() => t.remove(), 2100);
+}
+
+/* ========== ЛЕПЕСТКИ ========== */
+function createPetals(count = 20) {
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.animationDuration = (7 + Math.random() * 9) + 's';
+    p.style.animationDelay = (Math.random() * 12) + 's';
+    const size = 10 + Math.random() * 14;
+    p.style.width = size + 'px'; p.style.height = size + 'px';
+    p.style.opacity = 0.45 + Math.random() * 0.45;
+    document.body.appendChild(p);
+  }
+}
+
+/* ========== СТАРТ ========== */
+loadData();
+renderSchedule();
+renderToday();
+createPetals();
+
+// Авто-обновление виджета при смене дня (раз в минуту)
+setInterval(() => { renderToday(); renderSchedule(); }, 60000);
+
+// Если открыто через шорткат ?today=1
+if (new URLSearchParams(location.search).get('today')) {
+  setTimeout(() => document.getElementById('todayWidget').scrollIntoView({behavior:'smooth', block:'start'}), 300);
+}
+</script>
+</body>
+</html>
